@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgroIA • Chat (fix)</title>
+  <style>
+    :root{
+      --bg:#0b1320;
+      --panel:#111a2e;
+      --muted:#98a3c7;
+      --text:#e8eefc;
+      --accent:#21d07a;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+      --sidebar-w: 280px;
+      --danger:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(47,128,237,.12), transparent 70%),
+                  radial-gradient(900px 700px at 110% 20%, rgba(33,208,122,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      font: 16px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji';
+    }
+    .shell{
+      display:grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      height:100%;
+      max-width: 1250px;
+      margin: 0 auto;
+      gap: 10px;
+      padding: 10px;
+    }
+    .sidebar{
+      background: rgba(10,18,36,.55);
+      border:1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+    .s-top{
+      padding:12px;
+      border-bottom:1px solid var(--border);
+      display:flex; gap:8px; align-items:center;
+    }
+    .brand{
+      display:flex; gap:10px; align-items:center;
+      font-weight:700;
+    }
+    .logo{
+      width:32px; height:32px; border-radius:10px;
+      display:grid; place-items:center;
+      background:linear-gradient(135deg, var(--accent), #8be6ba);
+      color:#0b2d1f;
+    }
+    .new{
+      margin-left:auto;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:8px 10px; border-radius: 999px; cursor:pointer; font-size:13px;
+    }
+    .s-list{
+      padding:8px;
+      overflow:auto;
+      min-height:0;
+      flex:1;
+    }
+    .conv{
+      display:flex; align-items:center; gap:8px;
+      padding:10px;
+      border-radius:12px;
+      border:1px solid transparent;
+      cursor:pointer;
+      margin-bottom:6px;
+    }
+    .conv.active{ background: rgba(139,197,255,.08); border-color: var(--border);}
+    .conv:hover{ background: rgba(255,255,255,.05); }
+    .conv .title{ flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mini{ display:flex; gap:6px }
+    .mini button{
+      background:transparent; border:1px solid var(--border); color:var(--muted);
+      border-radius:8px; padding:2px 6px; cursor:pointer; font-size:11px;
+    }
+    .mini button:hover{ color:var(--text)}
+    .s-foot{
+      padding:10px; border-top:1px solid var(--border); font-size:12px; color:var(--muted);
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      flex-wrap:wrap;
+    }
+    .s-foot .left{ display:flex; gap:8px; align-items:center }
+    .s-foot .btn{
+      background:transparent; border:1px solid var(--border); color:var(--text);
+      border-radius:10px; padding:6px 10px; cursor:pointer; font-size:12px;
+    }
+    .app{
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      height:100%;
+      border:1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(8,15,30,.55);
+      box-shadow: var(--shadow);
+      min-width:0;
+    }
+    header{
+      display:flex; align-items:center; gap:14px;
+      padding:14px 16px 8px;
+    }
+    header h1{ font-size:18px; margin:0 }
+    header .sub{ color:var(--muted); font-size:13px }
+    .userpill{ margin-left:auto; font-size:12px; color:var(--muted)}
+    .actions{ display:flex; gap:8px; margin-left:8px}
+    .pill{
+      border:1px solid var(--border); color:var(--text);
+      background: rgba(10,18,36,.5); padding:8px 10px; border-radius: 999px;
+      font-size:12px; cursor:pointer;
+    }
+    .chat{ overflow:auto; padding: 10px 16px 8px; }
+    .row{ display:flex; gap:10px; align-items:flex-end; }
+    .row.bot{ justify-content:flex-start }
+    .row.user{ justify-content:flex-end }
+    .avatar{
+      width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex:0 0 32px;
+      background: #142746; color:#7fb0ff; border:1px solid var(--border);
+    }
+    .bubble{
+      max-width: 80%;
+      padding:12px 14px;
+      margin: 8px 0;
+      border:1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bot{ background: linear-gradient(180deg, rgba(46,73,117,.32), rgba(30,52,92,.28)); }
+    .user{ background: linear-gradient(180deg, rgba(47,128,237,.2), rgba(31,62,114,.35)); }
+    .composer{
+      position: sticky; bottom:0;
+      padding: 12px 16px 12px;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,.25) 40%, rgba(0,0,0,.35));
+      backdrop-filter: blur(6px);
+    }
+    .box{
+      display:flex; gap:10px; padding:10px; border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(8,15,30,.6);
+      box-shadow: var(--shadow);
+    }
+    textarea{
+      flex:1; resize:none; border:0; outline:0;
+      color:var(--text); background:transparent; font: inherit;
+      max-height: 160px;
+    }
+    .btn{
+      border:0; outline:0; cursor:pointer;
+      padding:12px 14px; border-radius: 14px; font-weight:600;
+      color:#0c1b2a; background: linear-gradient(135deg, var(--accent), #8be6ba);
+      transition: transform .05s ease-in;
+    }
+    .btn:active{ transform: translateY(1px) }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed }
+    .disclaimer{
+      padding:6px 16px 12px;
+      color:var(--muted);
+      font-size:12px;
+      text-align:center;
+    }
+    .overlay{
+      position: fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background: rgba(3,6,12,.7); backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+    .card{
+      width: 480px; max-width: calc(100% - 32px);
+      background: var(--panel);
+      border:1px solid var(--border);
+      border-radius: 16px; box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .card h2{ margin:6px 0 2px 0; font-size:20px }
+    .tabs{ display:flex; gap:8px; margin:8px 0 12px }
+    .tab{
+      flex:1; text-align:center;
+      border:1px solid var(--border);
+      border-radius:999px; padding:8px; cursor:pointer;
+      background: rgba(255,255,255,.06); color:var(--text); font-weight:600;
+    }
+    .tab.active{ background: rgba(139,197,255,.15) }
+    .field{ display:grid; gap:6px; margin-bottom:10px}
+    .field label{ color:var(--muted); font-size:12px}
+    .field input{
+      width:100%; border-radius:10px; border:1px solid var(--border);
+      padding:10px; background:#0a1428; color:var(--text);
+    }
+    .rowbtns{ display:flex; gap:8px; margin-top:8px }
+    .muted{ color:var(--muted); font-size:12px }
+    .err{ color:var(--danger); font-size:12px; margin-top:4px; min-height:16px }
+    .ghost{
+      border:1px dashed var(--border);
+      background:transparent; color:var(--text);
+      padding:8px 10px; border-radius:10px; cursor:pointer;
+    }
+    @media (max-width: 880px){
+      .shell{ grid-template-columns: 1fr; }
+      .sidebar{ display:none }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div class="overlay" id="auth">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:10px">
+        <div class="logo">Ag</div>
+        <div>
+          <h2>AgroIA</h2>
+          <div class="muted">Entre, cadastre-se ou use grátis como convidado</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" id="tabLogin">Entrar</button>
+        <button class="tab" id="tabRegister">Cadastrar</button>
+        <button class="tab" id="tabGuest">Usar grátis</button>
+      </div>
+
+      <div id="panelLogin">
+        <div class="field">
+          <label>E-mail</label>
+          <input id="loginEmail" type="email" placeholder="voce@exemplo.com">
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input id="loginPass" type="password" placeholder="Sua senha">
+        </div>
+        <div class="err" id="loginErr"></div>
+        <div class="rowbtns">
+          <button class="btn" id="btnDoLogin">Entrar</button>
+          <button class="ghost" id="goGuest1">Usar grátis (convidado)</button>
+        </div>
+      </div>
+
+      <div id="panelRegister" style="display:none">
+        <div class="field">
+          <label>Nome</label>
+          <input id="regName" placeholder="Seu nome">
+        </div>
+        <div class="field">
+          <label>E-mail</label>
+          <input id="regEmail" type="email" placeholder="voce@exemplo.com">
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input id="regPass" type="password" placeholder="Crie uma senha">
+        </div>
+        <div class="err" id="regErr"></div>
+        <div class="rowbtns">
+          <button class="btn" id="btnDoRegister">Cadastrar</button>
+          <button class="ghost" id="goGuest2">Usar grátis (convidado)</button>
+        </div>
+        <div class="muted">Este cadastro é local (navegador). Para produção, use back-end com autenticação.</div>
+      </div>
+
+      <div id="panelGuest" style="display:none; text-align:center">
+        <p>Você pode usar o AgroIA <b>sem criar conta</b>. Suas conversas ficam salvas neste navegador.</p>
+        <button class="btn" id="btnGuestStart">Entrar como convidado</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="s-top">
+        <div class="brand"><div class="logo">Ag</div> AgroIA</div>
+        <button class="new" id="newChat">+ Nova conversa</button>
+      </div>
+      <div class="s-list" id="convList"></div>
+      <div class="s-foot">
+        <div class="left">
+          <span id="userInfo">Conectado: -</span>
+          <button class="btn" id="btnLogout">Sair</button>
+        </div>
+        <span>Desenvolvido por <b>Drul Group</b></span>
+      </div>
+    </aside>
+
+    <!-- Main App -->
+    <div class="app">
+      <header>
+        <div>
+          <h1 id="convTitle">Nova conversa</h1>
+          <div class="sub">Consultor do agronegócio • cana, grãos e gestão</div>
+        </div>
+        <div class="userpill" id="userPill">Visitante</div>
+        <div class="actions">
+          <button class="pill" id="btnClear">Limpar mensagens</button>
+          <button class="pill" id="btnSettings">Configurações</button>
+        </div>
+      </header>
+
+      <main class="chat" id="chat"></main>
+
+      <section class="composer">
+        <div class="box">
+          <textarea id="input" rows="1" placeholder="Digite sua pergunta... (Enter envia • Shift+Enter quebra linha)"></textarea>
+          <button class="btn" id="send">Enviar</button>
+        </div>
+        <div class="disclaimer">O AgroIA pode cometer erros. Considere verificar informações importantes (como no ChatGPT).</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Settings drawer -->
+  <div class="drawer" id="drawer" style="display:none">
+    <div class="field" style="padding:12px">
+      <label for="endpoint">Endpoint do servidor</label>
+      <input id="endpoint" value="http://localhost:3001/consultar" />
+    </div>
+    <div class="field" style="padding:0 12px 12px">
+      <label for="model">Modelo (opcional)</label>
+      <input id="model" placeholder="Ex.: gpt-4o-mini (ou deixe vazio para usar o do servidor)" />
+    </div>
+    <div class="muted" style="padding:0 12px 12px">As configurações ficam salvas no navegador.</div>
+  </div>
+
+  <script>
+    // ---------- Storage helpers ----------
+    const CFG_KEY = 'agroia_cfg';
+    const USERS_KEY = 'agroia_users';
+    const SESSION_KEY = 'agroia_user'; // usuário logado
+    const CONV_PREFIX = 'agroia_convos'; // por usuário
+
+    function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-6) }
+    function loadCfg(){ return JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }
+    function saveCfg(cfg){ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)) }
+
+    function loadUsers(){ return JSON.parse(localStorage.getItem(USERS_KEY) || '[]') }
+    function saveUsers(list){ localStorage.setItem(USERS_KEY, JSON.stringify(list)) }
+
+    function getSession(){ return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') }
+    function setSession(obj){ localStorage.setItem(SESSION_KEY, JSON.stringify(obj)) }
+    function clearSession(){ localStorage.removeItem(SESSION_KEY) }
+
+    function convKeyFor(userId){ return `${CONV_PREFIX}_${userId}` }
+    function loadConvos(userId){ return JSON.parse(localStorage.getItem(convKeyFor(userId)) || '[]') }
+    function saveConvos(userId, list){ localStorage.setItem(convKeyFor(userId), JSON.stringify(list)) }
+
+    async function sha256(text){
+      const bytes = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    // ---------- UI refs ----------
+    const auth = document.getElementById('auth');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const tabGuest = document.getElementById('tabGuest');
+    const panelLogin = document.getElementById('panelLogin');
+    const panelRegister = document.getElementById('panelRegister');
+    const panelGuest = document.getElementById('panelGuest');
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPass = document.getElementById('loginPass');
+    const loginErr = document.getElementById('loginErr');
+    const regName = document.getElementById('regName');
+    const regEmail = document.getElementById('regEmail');
+    const regPass = document.getElementById('regPass');
+    const regErr = document.getElementById('regErr');
+    const btnDoLogin = document.getElementById('btnDoLogin');
+    const btnDoRegister = document.getElementById('btnDoRegister');
+    const goGuest1 = document.getElementById('goGuest1');
+    const goGuest2 = document.getElementById('goGuest2');
+    const btnGuestStart = document.getElementById('btnGuestStart');
+
+    const convListEl = document.getElementById('convList');
+    const newBtn = document.getElementById('newChat');
+    const chatEl = document.getElementById('chat');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    const btnClear = document.getElementById('btnClear');
+    const btnSettings = document.getElementById('btnSettings');
+    const drawer = document.getElementById('drawer');
+    const endpointEl = document.getElementById('endpoint');
+    const modelEl = document.getElementById('model');
+    const convTitle = document.getElementById('convTitle');
+    const userInfo = document.getElementById('userInfo');
+    const userPill = document.getElementById('userPill');
+    const btnLogout = document.getElementById('btnLogout');
+
+    // ---------- Auth UI ----------
+    function showTab(which){
+      [tabLogin, tabRegister, tabGuest].forEach(t => t.classList.remove('active'));
+      [panelLogin, panelRegister, panelGuest].forEach(p => p.style.display = 'none');
+      if (which === 'login'){ tabLogin.classList.add('active'); panelLogin.style.display='block'; }
+      if (which === 'register'){ tabRegister.classList.add('active'); panelRegister.style.display='block'; }
+      if (which === 'guest'){ tabGuest.classList.add('active'); panelGuest.style.display='block'; }
+    }
+    tabLogin.onclick = () => showTab('login');
+    tabRegister.onclick = () => showTab('register');
+    tabGuest.onclick = () => showTab('guest');
+    goGuest1.onclick = () => showTab('guest');
+    goGuest2.onclick = () => showTab('guest');
+
+    async function doLogin(){
+      loginErr.textContent = '';
+      const email = (loginEmail.value||'').trim().toLowerCase();
+      const pass = loginPass.value || '';
+      if (!email || !pass){ loginErr.textContent = 'Informe e-mail e senha.'; return; }
+      const users = loadUsers();
+      const u = users.find(x => x.email === email);
+      if (!u){ loginErr.textContent = 'Usuário não encontrado.'; return; }
+      const h = await sha256(pass);
+      if (h !== u.passHash){ loginErr.textContent = 'Senha incorreta.'; return; }
+      setSession({ id:u.id, name:u.name, email:u.email, plan:'registered' });
+      auth.style.display = 'none';
+      initApp();
+    }
+    btnDoLogin.onclick = doLogin;
+
+    async function doRegister(){
+      regErr.textContent = '';
+      const name = (regName.value||'').trim();
+      const email = (regEmail.value||'').trim().toLowerCase();
+      const pass = regPass.value || '';
+      if (!name || !email || !pass){ regErr.textContent = 'Preencha nome, e-mail e senha.'; return; }
+      const users = loadUsers();
+      if (users.some(x => x.email === email)){ regErr.textContent = 'E-mail já cadastrado.'; return; }
+      const id = uid();
+      const passHash = await sha256(pass);
+      users.push({ id, name, email, passHash, createdAt: Date.now() });
+      saveUsers(users);
+      setSession({ id, name, email, plan:'registered' });
+      auth.style.display = 'none';
+      initApp();
+    }
+    btnDoRegister.onclick = doRegister;
+
+    function startGuest(){
+      setSession({ id:'guest', name:'Convidado', email:'', plan:'guest' });
+      auth.style.display = 'none';
+      initApp();
+    }
+    btnGuestStart.onclick = startGuest;
+
+    btnLogout.onclick = () => {
+      clearSession();
+      location.reload();
+    };
+
+    // ---------- Conversations ----------
+    function currentUser(){ return getSession(); }
+
+    function ensureFirstConversation(userId){
+      let convos = loadConvos(userId);
+      if (convos.length === 0){
+        const id = uid();
+        convos.push({ id, title: 'Nova conversa', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
+        saveConvos(userId, convos);
+      }
+    }
+
+    function renderSidebar(){
+      const user = currentUser();
+      if (!user) return;
+      userInfo.textContent = `Conectado: ${user.name} (${user.plan === 'guest' ? 'Grátis' : 'Registrado'})`;
+      userPill.textContent = user.name;
+
+      const convos = loadConvos(user.id).slice().sort((a,b)=> b.updatedAt - a.updatedAt);
+      convListEl.innerHTML = '';
+      const currentId = localStorage.getItem('agroia_current_'+user.id) || (convos[0] && convos[0].id);
+
+      convos.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'conv' + (c.id === currentId ? ' active' : '');
+        item.onclick = () => selectConversation(user.id, c.id);
+
+        const title = document.createElement('div');
+        title.className = 'title'; title.textContent = c.title || 'Sem título';
+
+        const right = document.createElement('div');
+        right.className = 'mini';
+        const btnRen = document.createElement('button');
+        btnRen.textContent = 'Ren';
+        btnRen.onclick = (ev)=>{ ev.stopPropagation(); renameConversation(user.id, c.id) };
+        const btnDel = document.createElement('button');
+        btnDel.textContent = 'Del';
+        btnDel.onclick = (ev)=>{ ev.stopPropagation(); deleteConversation(user.id, c.id) };
+
+        right.appendChild(btnRen); right.appendChild(btnDel);
+        item.appendChild(title); item.appendChild(right);
+        convListEl.appendChild(item);
+      });
+    }
+
+    function selectConversation(userId, id){
+      localStorage.setItem('agroia_current_'+userId, id);
+      renderSidebar();
+      renderMessages();
+    }
+
+    function newConversation(){
+      const user = currentUser(); if (!user) return;
+      const convos = loadConvos(user.id);
+      const id = uid();
+      convos.push({ id, title: 'Nova conversa', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
+      saveConvos(user.id, convos);
+      selectConversation(user.id, id);
+      inputEl.focus();
+    }
+    newBtn.onclick = newConversation;
+
+    function renameConversation(userId, id){
+      const convos = loadConvos(userId);
+      const c = convos.find(x=>x.id===id); if (!c) return;
+      const nv = prompt('Novo nome da conversa:', c.title || '');
+      if (nv !== null){
+        c.title = (nv.trim() || 'Sem título');
+        c.updatedAt = Date.now();
+        saveConvos(userId, convos);
+        renderSidebar();
+        renderMessages();
+      }
+    }
+
+    function deleteConversation(userId, id){
+      let convos = loadConvos(userId);
+      const i = convos.findIndex(x=>x.id===id); if (i === -1) return;
+      if (!confirm('Excluir esta conversa?')) return;
+      convos.splice(i,1);
+      saveConvos(userId, convos);
+      if (convos.length){
+        localStorage.setItem('agroia_current_'+userId, convos[0].id);
+      } else {
+        ensureFirstConversation(userId);
+      }
+      renderSidebar();
+      renderMessages();
+    }
+
+    function autoTitleFrom(text){
+      const t = text.split('\n')[0].trim();
+      return (t.length > 42 ? t.slice(0,39)+'…' : t) || 'Nova conversa';
+    }
+
+    function renderMessages(){
+      const user = currentUser(); if (!user) return;
+      const convos = loadConvos(user.id).slice().sort((a,b)=> b.updatedAt - a.updatedAt);
+      const currentId = localStorage.getItem('agroia_current_'+user.id) || (convos[0] && convos[0].id);
+      const cur = convos.find(x=>x.id===currentId);
+      chatEl.innerHTML = '';
+      convTitle.textContent = cur?.title || 'Nova conversa';
+      if (!cur || !cur.messages.length){
+        appendBubble('bot', "Olá! Sou o AgroIA. Em que posso ajudar? 🌱");
+        return;
+      }
+      for (const m of cur.messages){
+        appendBubble(m.role, m.text);
+      }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    // ---------- Chat bubbles ----------
+    function bubble(role, text){
+      const row = document.createElement('div');
+      row.className = 'row ' + role;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? 'Você' : 'Ag';
+      row.appendChild(avatar);
+
+      const b = document.createElement('div');
+      b.className = 'bubble ' + role;
+      b.textContent = text;
+      row.appendChild(b);
+
+      return row;
+    }
+
+    function appendBubble(role, text){
+      const node = bubble(role, text);
+      chatEl.appendChild(node);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    let typingNode = null;
+    function setTyping(on){
+      if (on && !typingNode){
+        typingNode = document.createElement('div');
+        typingNode.className = 'row bot';
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = 'Ag';
+        const b = document.createElement('div');
+        b.className = 'bubble bot';
+        b.textContent = '...';
+        typingNode.appendChild(avatar); typingNode.appendChild(b);
+        chatEl.appendChild(typingNode);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      } else if (!on && typingNode){
+        typingNode.remove(); typingNode = null;
+      }
+    }
+
+    // ---------- Send flow ----------
+    async function send(){
+      const user = currentUser(); if (!user) return;
+      const q = inputEl.value.trim();
+      if (!q) return;
+      inputEl.value = ''; inputEl.style.height = 'auto';
+
+      const convos = loadConvos(user.id);
+      const currentId = localStorage.getItem('agroia_current_'+user.id) || (convos[0] && convos[0].id);
+      const cur = convos.find(x=>x.id===currentId);
+      if (!cur) return;
+      cur.messages.push({ role:'user', text:q });
+      if (cur.messages.length === 1) cur.title = autoTitleFrom(q);
+      cur.updatedAt = Date.now();
+      saveConvos(user.id, convos);
+
+      appendBubble('user', q);
+      renderSidebar();
+      setTyping(true);
+      sendBtn.disabled = true;
+
+      const cfg = loadCfg();
+      const endpoint = (cfg.endpoint || endpointEl.value || 'http://localhost:3001/consultar').trim();
+      const model = (cfg.model || modelEl.value || '').trim();
+
+      try{
+        const payload = model ? { pergunta: q, model } : { pergunta: q };
+        const r = await fetch(endpoint, {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        setTyping(false);
+        sendBtn.disabled = false;
+
+        const text = r.ok ? (data.resposta || '(sem resposta)') : ('⚠️ ' + (data?.erro || `Erro HTTP ${r.status}`));
+
+        const convos2 = loadConvos(user.id);
+        const cur2 = convos2.find(x=>x.id===currentId);
+        if (cur2){
+          cur2.messages.push({ role:'bot', text });
+          cur2.updatedAt = Date.now();
+          saveConvos(user.id, convos2);
+        }
+        appendBubble('bot', text);
+        renderSidebar();
+      } catch(e){
+        setTyping(false);
+        sendBtn.disabled = false;
+        const text = '⚠️ Falha ao conectar ao servidor. Verifique se ele está rodando e o endpoint.';
+
+        const convos3 = loadConvos(user.id);
+        const cur3 = convos3.find(x=>x.id===currentId);
+        if (cur3){
+          cur3.messages.push({ role:'bot', text });
+          cur3.updatedAt = Date.now();
+          saveConvos(user.id, convos3);
+        }
+        appendBubble('bot', text);
+        renderSidebar();
+        console.error(e);
+      }
+    }
+    sendBtn.onclick = send;
+    inputEl.addEventListener('keydown', (ev)=>{
+      if (ev.key === 'Enter' && !ev.shiftKey){ ev.preventDefault(); send(); }
+    });
+    inputEl.addEventListener('input', ()=>{
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(160, inputEl.scrollHeight) + 'px';
+    });
+
+    btnClear.onclick = () => {
+      const user = currentUser(); if (!user) return;
+      const convos = loadConvos(user.id);
+      const currentId = localStorage.getItem('agroia_current_'+user.id) || (convos[0] && convos[0].id);
+      const cur = convos.find(x=>x.id===currentId);
+      if (!cur) return;
+      if (!confirm('Limpar as mensagens desta conversa?')) return;
+      cur.messages = [];
+      cur.updatedAt = Date.now();
+      saveConvos(user.id, convos);
+      renderMessages();
+      renderSidebar();
+    };
+
+    btnSettings.onclick = () => {
+      drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
+    };
+    drawer.addEventListener('focusout', ()=>{
+      const cfg = { endpoint: endpointEl.value.trim(), model: modelEl.value.trim() };
+      saveCfg(cfg);
+    });
+
+    // ---------- Init ----------
+    function initApp(){
+      const user = getSession();
+      if (!user){
+        auth.style.display = 'flex';
+      } else {
+        auth.style.display = 'none';
+        ensureFirstConversation(user.id);
+        renderSidebar();
+        renderMessages();
+      }
+    }
+    (function(){
+      const session = getSession();
+      if (session){ auth.style.display = 'none'; }
+      initApp();
+    })();
+  </script>
+</body>
+</html>
